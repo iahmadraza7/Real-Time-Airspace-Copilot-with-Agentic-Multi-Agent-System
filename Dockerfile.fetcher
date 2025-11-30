@@ -1,0 +1,16 @@
+# ===== Dockerfile.fetcher =====
+
+FROM python:3.11-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+
+RUN pip install --no-cache-dir requests
+
+COPY data_fetcher.py .
+
+RUN mkdir -p /app/data/snapshots
+
+CMD ["python", "data_fetcher.py"]
+

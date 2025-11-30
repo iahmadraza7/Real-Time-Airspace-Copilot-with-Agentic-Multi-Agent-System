@@ -1,0 +1,348 @@
+{
+  "name": "Airspace Copilot - Flight Data Fetcher",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds",
+              "secondsInterval": 15
+            }
+          ]
+        }
+      },
+      "id": "f8e7a3b1-5c2d-4e9f-8a1b-3c4d5e6f7a8b",
+      "name": "Every 15 Seconds",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://opensky-network.org/api/states/all",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "lamin",
+              "value": "35.0"
+            },
+            {
+              "name": "lamax",
+              "value": "45.0"
+            },
+            {
+              "name": "lomin",
+              "value": "25.0"
+            },
+            {
+              "name": "lomax",
+              "value": "45.0"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+      "name": "Fetch Region 1 (Turkey)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        460,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Process OpenSky API response for Region 1 - Turkey\nconst item = $input.item.json;\n\n// Handle empty or null response\nif (!item || !item.states || item.states === null) {\n  return {\n    json: {\n      region_id: 'region1',\n      region_name: 'Turkey Region',\n      timestamp: Math.floor(Date.now() / 1000),\n      last_updated: new Date().toISOString(),\n      flight_count: 0,\n      flights: []\n    }\n  };\n}\n\n// Process flight data\nconst flights = item.states.map(state => ({\n  icao24: state[0],\n  callsign: (state[1] || '').trim(),\n  origin_country: state[2],\n  time_position: state[3],\n  last_contact: state[4],\n  longitude: state[5],\n  latitude: state[6],\n  baro_altitude: state[7],\n  on_ground: state[8],\n  velocity_mps: state[9],\n  true_track_deg: state[10],\n  vertical_rate_mps: state[11],\n  geo_altitude: state[13],\n  squawk: state[14],\n  spi: state[15],\n  position_source: state[16]\n}));\n\nreturn {\n  json: {\n    region_id: 'region1',\n    region_name: 'Turkey Region',\n    timestamp: item.time || Math.floor(Date.now() / 1000),\n    last_updated: new Date().toISOString(),\n    flight_count: flights.length,\n    flights: flights\n  }\n};"
+      },
+      "id": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+      "name": "Process Region 1 Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/api/save-snapshot",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "w1r1f1e1-a1b1-4c1d-0e1f-2a3b4c5d6e7f",
+      "name": "Save Region 1 Snapshot",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://opensky-network.org/api/states/all",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "lamin",
+              "value": "45.0"
+            },
+            {
+              "name": "lamax",
+              "value": "55.0"
+            },
+            {
+              "name": "lomin",
+              "value": "0.0"
+            },
+            {
+              "name": "lomax",
+              "value": "20.0"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "d4e5f6a7-b8c9-4d0e-1f2a-3b4c5d6e7f8a",
+      "name": "Fetch Region 2 (Europe)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        460,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Process OpenSky API response for Region 2 - Europe Central\nconst item = $input.item.json;\n\nif (!item || !item.states || item.states === null) {\n  return {\n    json: {\n      region_id: 'region2',\n      region_name: 'Europe Central',\n      timestamp: Math.floor(Date.now() / 1000),\n      last_updated: new Date().toISOString(),\n      flight_count: 0,\n      flights: []\n    }\n  };\n}\n\nconst flights = item.states.map(state => ({\n  icao24: state[0],\n  callsign: (state[1] || '').trim(),\n  origin_country: state[2],\n  time_position: state[3],\n  last_contact: state[4],\n  longitude: state[5],\n  latitude: state[6],\n  baro_altitude: state[7],\n  on_ground: state[8],\n  velocity_mps: state[9],\n  true_track_deg: state[10],\n  vertical_rate_mps: state[11],\n  geo_altitude: state[13],\n  squawk: state[14],\n  spi: state[15],\n  position_source: state[16]\n}));\n\nreturn {\n  json: {\n    region_id: 'region2',\n    region_name: 'Europe Central',\n    timestamp: item.time || Math.floor(Date.now() / 1000),\n    last_updated: new Date().toISOString(),\n    flight_count: flights.length,\n    flights: flights\n  }\n};"
+      },
+      "id": "e5f6a7b8-c9d0-4e1f-2a3b-4c5d6e7f8a9b",
+      "name": "Process Region 2 Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/api/save-snapshot",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "w2r2f2e2-a2b2-4c2d-0e2f-2a3b4c5d6e7f",
+      "name": "Save Region 2 Snapshot",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://opensky-network.org/api/states/all",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "lamin",
+              "value": "30.0"
+            },
+            {
+              "name": "lamax",
+              "value": "40.0"
+            },
+            {
+              "name": "lomin",
+              "value": "0.0"
+            },
+            {
+              "name": "lomax",
+              "value": "30.0"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "a7b8c9d0-e1f2-4a3b-4c5d-6e7f8a9b0c1d",
+      "name": "Fetch Region 3 (Mediterranean)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        460,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Process OpenSky API response for Region 3 - Mediterranean\nconst item = $input.item.json;\n\nif (!item || !item.states || item.states === null) {\n  return {\n    json: {\n      region_id: 'region3',\n      region_name: 'Mediterranean',\n      timestamp: Math.floor(Date.now() / 1000),\n      last_updated: new Date().toISOString(),\n      flight_count: 0,\n      flights: []\n    }\n  };\n}\n\nconst flights = item.states.map(state => ({\n  icao24: state[0],\n  callsign: (state[1] || '').trim(),\n  origin_country: state[2],\n  time_position: state[3],\n  last_contact: state[4],\n  longitude: state[5],\n  latitude: state[6],\n  baro_altitude: state[7],\n  on_ground: state[8],\n  velocity_mps: state[9],\n  true_track_deg: state[10],\n  vertical_rate_mps: state[11],\n  geo_altitude: state[13],\n  squawk: state[14],\n  spi: state[15],\n  position_source: state[16]\n}));\n\nreturn {\n  json: {\n    region_id: 'region3',\n    region_name: 'Mediterranean',\n    timestamp: item.time || Math.floor(Date.now() / 1000),\n    last_updated: new Date().toISOString(),\n    flight_count: flights.length,\n    flights: flights\n  }\n};"
+      },
+      "id": "b8c9d0e1-f2a3-4b4c-5d6e-7f8a9b0c1d2e",
+      "name": "Process Region 3 Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/api/save-snapshot",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "w3r3f3e3-a3b3-4c3d-0e3f-2a3b4c5d6e7f",
+      "name": "Save Region 3 Snapshot",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        580
+      ]
+    }
+  ],
+  "connections": {
+    "Every 15 Seconds": {
+      "main": [
+        [
+          {
+            "node": "Fetch Region 1 (Turkey)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch Region 2 (Europe)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch Region 3 (Mediterranean)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Region 1 (Turkey)": {
+      "main": [
+        [
+          {
+            "node": "Process Region 1 Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Region 1 Data": {
+      "main": [
+        [
+          {
+            "node": "Save Region 1 Snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Region 1 Snapshot": {
+      "main": [
+        []
+      ]
+    },
+    "Fetch Region 2 (Europe)": {
+      "main": [
+        [
+          {
+            "node": "Process Region 2 Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Region 2 Data": {
+      "main": [
+        [
+          {
+            "node": "Save Region 2 Snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Region 2 Snapshot": {
+      "main": [
+        []
+      ]
+    },
+    "Fetch Region 3 (Mediterranean)": {
+      "main": [
+        [
+          {
+            "node": "Process Region 3 Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Region 3 Data": {
+      "main": [
+        [
+          {
+            "node": "Save Region 3 Snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Region 3 Snapshot": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 1,
+  "updatedAt": "2025-11-30T00:00:00.000Z",
+  "versionId": "1"
+}

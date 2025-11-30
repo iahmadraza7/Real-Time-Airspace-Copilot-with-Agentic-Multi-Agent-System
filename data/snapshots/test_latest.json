@@ -1,0 +1,8 @@
+{
+  "region_id": "test",
+  "region_name": "Test",
+  "timestamp": 1234567890,
+  "last_updated": "2024-01-01T00:00:00Z",
+  "flight_count": 0,
+  "flights": []
+}
